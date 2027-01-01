@@ -1,0 +1,16 @@
+{
+  "name": "In guter Zeit – Bibelleseplan",
+  "short_name": "In guter Zeit",
+  "description": "Ein Bibelleseplan für drei Jahre mit drei Lesungen pro Tag.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4ed",
+  "theme_color": "#f6f4ed",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

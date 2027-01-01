@@ -1,0 +1,112 @@
+import { makePlan } from './plan.js';
+
+const $ = selector => document.querySelector(selector);
+const labels = {
+  nt: { number: '01', tag: 'NEUES TESTAMENT', title: 'Neues Testament', description: 'Jesus begegnen & Glauben leben', symbol: '✳' },
+  poetry: { number: '02', tag: 'POETISCHE BÜCHER', title: 'Poesie & Weisheit', description: 'Worte für Herz und Alltag', symbol: '✷' },
+  ot: { number: '03', tag: 'ALTES TESTAMENT', title: 'Altes Testament', description: 'Gottes Geschichte entdecken', symbol: '✺' }
+};
+const formatDate = (date, options) => new Intl.DateTimeFormat('de-DE', { timeZone: 'UTC', ...options }).format(new Date(`${date}T00:00:00Z`));
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const readStorage = key => { try { return localStorage.getItem(key); } catch { return null; } };
+const writeStorage = (key, value) => { try { localStorage.setItem(key, value); } catch { /* App bleibt ohne Speicher benutzbar. */ } };
+let startYear = Number(readStorage('bibelleseplan-start-year')) || new Date().getFullYear();
+if (startYear < 1900 || startYear > 9996) startYear = new Date().getFullYear();
+let plan = makePlan(startYear);
+let selectedDate = plan.some(day => day.date === today()) ? today() : plan[0].date;
+let progress = loadProgress();
+
+function loadProgress() {
+  try { return JSON.parse(readStorage(`bibelleseplan-progress-${startYear}`) || '{}') || {}; } catch { return {}; }
+}
+function saveProgress() { writeStorage(`bibelleseplan-progress-${startYear}`, JSON.stringify(progress)); }
+function currentDay() { return plan.find(day => day.date === selectedDate) || plan[0]; }
+function isDone(date, key) { return Boolean(progress[date]?.[key]); }
+
+function render() {
+  const day = currentDay();
+  const currentYear = startYear + day.year - 1;
+  $('#start-year').value = startYear;
+  $('#year-tabs').innerHTML = [1, 2, 3].map(year => `<button type="button" class="year-tab ${year === day.year ? 'active' : ''}" data-year="${year}" aria-pressed="${year === day.year}"><span>0${year}</span><strong>Jahr ${year}</strong><small>${startYear + year - 1}</small></button>`).join('');
+  $('#day-label').textContent = `JAHR ${day.year}  ·  TAG ${day.day}`;
+  const picker = $('#date-picker');
+  picker.min = plan[0].date;
+  picker.max = plan.at(-1).date;
+  picker.value = day.date;
+  picker.setAttribute('aria-label', `Datum auswählen, aktuell ${formatDate(day.date, { dateStyle: 'full' })}`);
+  $('#previous-day').disabled = day.day === 1;
+  $('#next-day').disabled = day.day === plan.length;
+  $('#today-button').disabled = today() < plan[0].date || today() > plan.at(-1).date;
+  $('#reading-cards').innerHTML = Object.entries(labels).map(([key, info]) => `
+    <article class="reading-card ${key}">
+      <div class="card-top"><span class="card-number">${info.number} / ${info.tag}</span><span class="card-symbol" aria-hidden="true">${info.symbol}</span></div>
+      <h3>${info.title}</h3><p class="card-description">${info.description}</p>
+      <div class="card-bottom"><div><span class="reading-label">HEUTIGE LESUNG</span><p class="passage">${day.readings[key].text}</p></div><label class="check-label"><input type="checkbox" data-key="${key}" ${isDone(day.date, key) ? 'checked' : ''} aria-label="${info.title} für ${formatDate(day.date, { dateStyle: 'long' })} als gelesen markieren"><span aria-hidden="true">✓</span></label></div>
+    </article>`).join('');
+  const done = Object.keys(labels).filter(key => isDone(day.date, key)).length;
+  $('#progress-text').textContent = done === 3 ? 'Wunderbar, alle Lesungen geschafft!' : `${done} von 3 Lesungen für diesen Tag geschafft`;
+  $('#progress-fill').style.width = `${done / 3 * 100}%`;
+  $('#print-range').options[0].textContent = `Aktuelles Planjahr (${currentYear})`;
+}
+
+$('#year-tabs').addEventListener('click', event => {
+  const button = event.target.closest('[data-year]');
+  if (!button) return;
+  const year = startYear + Number(button.dataset.year) - 1;
+  selectedDate = today().startsWith(`${year}-`) ? today() : `${year}-01-01`;
+  render();
+});
+$('#start-year').addEventListener('change', event => {
+  const value = Number(event.target.value);
+  if (!Number.isInteger(value) || value < 1900 || value > 9996) {
+    event.target.setCustomValidity('Bitte ein Jahr zwischen 1900 und 9996 eingeben.');
+    event.target.reportValidity();
+    return;
+  }
+  event.target.setCustomValidity('');
+  startYear = value;
+  writeStorage('bibelleseplan-start-year', String(startYear));
+  plan = makePlan(startYear);
+  progress = loadProgress();
+  selectedDate = today() >= plan[0].date && today() <= plan.at(-1).date ? today() : plan[0].date;
+  render();
+});
+$('#start-year').addEventListener('input', event => event.target.setCustomValidity(''));
+$('#date-picker').addEventListener('change', event => {
+  if (plan.some(day => day.date === event.target.value)) selectedDate = event.target.value;
+  render();
+});
+$('#previous-day').addEventListener('click', () => { selectedDate = plan[currentDay().day - 2].date; render(); });
+$('#next-day').addEventListener('click', () => { selectedDate = plan[currentDay().day].date; render(); });
+$('#today-button').addEventListener('click', () => { selectedDate = today(); render(); });
+$('#reading-cards').addEventListener('change', event => {
+  const key = event.target.dataset.key;
+  if (!key || !Object.hasOwn(labels, key)) return;
+  progress[selectedDate] ||= {};
+  progress[selectedDate][key] = event.target.checked;
+  saveProgress();
+  render();
+});
+
+$('#print-open').addEventListener('click', () => $('#print-dialog').showModal());
+$('#print-confirm').addEventListener('click', event => {
+  event.preventDefault();
+  const selected = $('#print-range').value === 'all' ? plan : plan.filter(day => day.year === currentDay().year);
+  const months = new Map();
+  for (const day of selected) {
+    const month = day.date.slice(0, 7);
+    if (!months.has(month)) months.set(month, []);
+    months.get(month).push(day);
+  }
+  $('#print-content').innerHTML = [...months.values()].map(days => `<section class="print-month"><header><div><span>IN GUTER ZEIT · BIBELLESEPLAN</span><h2>${formatDate(days[0].date, { month: 'long', year: 'numeric' })}</h2></div><span>JAHR ${days[0].year} / 3</span></header><table><thead><tr><th>Tag</th><th>Neues Testament</th><th>Poesie & Weisheit</th><th>Altes Testament</th></tr></thead><tbody>${days.map(day => `<tr><td>${formatDate(day.date, { day: '2-digit', month: '2-digit' })}</td>${Object.keys(labels).map(key => `<td><span class="print-check">${isDone(day.date, key) ? '☑' : '□'}</span> ${day.readings[key].text}</td>`).join('')}</tr>`).join('')}</tbody></table><p>Verszählung: Schlachter 1951 · Reihenfolge der Bücher näherungsweise chronologisch</p></section>`).join('');
+  $('#print-dialog').close();
+  window.print();
+});
+
+render();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

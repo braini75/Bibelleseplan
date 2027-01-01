@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f4ed">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="In guter Zeit">
+  <meta name="description" content="Ein Bibelleseplan für drei Jahre: jeden Tag Neues Testament, poetische Bücher und Altes Testament.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <title>In guter Zeit · Bibelleseplan</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#start" aria-label="In guter Zeit – Startseite"><span class="brand-mark">✳</span><span>in guter<br><em>Zeit.</em></span></a>
+      <div class="side-label">DEIN BIBELLESEPLAN</div>
+      <div class="side-quote">Ein Tag.<br>Drei Lesungen.<br><em>Ein guter Anfang.</em></div>
+      <div class="side-bottom"><span>✦</span> RAUM FÜR DAS WORT</div>
+    </aside>
+
+    <main id="start" class="main">
+      <header class="topbar"><span class="eyebrow">DEIN WEG DURCH DIE BIBEL</span><button class="print-trigger" id="print-open" type="button"><span aria-hidden="true">↗</span> Plan drucken</button></header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <div><p class="eyebrow olive">EIN LESEPLAN FÜR DREI JAHRE <span>✳</span></p><h1 id="page-title">Ein bisschen<br><em>jeden Tag.</em></h1><p class="intro-copy">Die ganze Bibel, in deinem Tempo. Drei Lesungen am Tag begleiten dich durch das Alte und das Neue Testament.</p></div>
+        <div class="intro-art" aria-hidden="true"><div class="art-sun">✳</div><div class="art-lines"><span></span><span></span><span></span><span></span></div><div class="art-caption">WORT FÜR WORT<br>TAG FÜR TAG</div></div>
+      </section>
+
+      <section class="journey" aria-label="Leseplan auswählen">
+        <div class="journey-title"><div><p class="eyebrow">DEINE REISE</p><h2>Schön, dass du da bist.</h2></div><label class="start-year">Startjahr <input id="start-year" type="number" min="1900" max="9996" inputmode="numeric" aria-describedby="year-hint"></label></div>
+        <p id="year-hint" class="hint">Der Plan beginnt am 1. Januar des gewählten Jahres.</p>
+        <div class="year-tabs" role="group" aria-label="Planjahr auswählen" id="year-tabs"></div>
+      </section>
+
+      <section class="reading-section" aria-labelledby="reading-heading">
+        <div class="section-heading"><div><p class="eyebrow olive">EIN MOMENT FÜR DICH</p><h2 id="reading-heading">Deine Lesungen<span class="heading-dot">.</span></h2></div><button id="today-button" class="text-button" type="button">Zu heute <span>↗</span></button></div>
+        <div class="date-nav"><button id="previous-day" class="arrow" type="button" aria-label="Vorheriger Tag">←</button><div class="date-label"><span id="day-label" class="eyebrow"></span><label for="date-picker" class="sr-only">Datum auswählen</label><input id="date-picker" type="date"></div><button id="next-day" class="arrow" type="button" aria-label="Nächster Tag">→</button></div>
+        <div id="reading-cards" class="reading-cards"></div>
+        <div class="progress-line"><div><span class="progress-icon">✳</span><span id="progress-text"></span></div><div class="progress-track" aria-hidden="true"><span id="progress-fill"></span></div></div>
+      </section>
+
+      <section class="about"><div class="about-icon" aria-hidden="true">✷</div><div><p class="eyebrow">GUT ZU WISSEN</p><h2>Dein Weg durch das Wort.</h2><p>Das Neue Testament liest du jedes Jahr einmal. Das Alte Testament und die poetischen Bücher begleiten dich über drei Jahre. Die Buchfolge orientiert sich grob an der Geschichte; eine exakte Chronologie ist nicht immer möglich.</p><p>Die Verszählung folgt <strong>Schlachter 1951</strong> und kann in anderen Übersetzungen abweichen. Dein Fortschritt bleibt auf diesem Gerät gespeichert.</p></div></section>
+      <footer><span>IN GUTER ZEIT <span class="olive">✳</span></span><span>Ein Tag nach dem anderen.</span></footer>
+    </main>
+  </div>
+
+  <dialog id="print-dialog"><form method="dialog" class="dialog-card"><div class="dialog-top"><p class="eyebrow olive">ZUM MITNEHMEN</p><button class="close-button" value="cancel" aria-label="Schließen">×</button></div><h2>Plan ausdrucken<span class="heading-dot">.</span></h2><p>Wähle, welchen Teil deiner Reise du auf Papier festhalten möchtest.</p><label for="print-range">Zeitraum</label><select id="print-range"><option value="year">Aktuelles Planjahr</option><option value="all">Alle drei Jahre</option></select><div class="dialog-actions"><button value="cancel" class="secondary-button">Abbrechen</button><button id="print-confirm" value="print" class="primary-button">Druckansicht öffnen ↗</button></div></form></dialog>
+  <div id="print-content" class="print-content"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
