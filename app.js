@@ -1,5 +1,5 @@
 import { makePlan } from './plan.js';
-import { compactReference } from './print.js';
+import { bibleServerLinks } from './bibleserver.js';
 
 const $ = selector => document.querySelector(selector);
 const labels = {
@@ -45,7 +45,7 @@ function render() {
     <article class="reading-card ${key}">
       <div class="card-top"><span class="card-number">${info.number} / ${info.tag}</span><span class="card-symbol" aria-hidden="true">${info.symbol}</span></div>
       <h3>${info.title}</h3><p class="card-description">${info.description}</p>
-      <div class="card-bottom"><div><span class="reading-label">HEUTIGE LESUNG</span><p class="passage">${day.readings[key].text}</p></div><label class="check-label"><input type="checkbox" data-key="${key}" ${isDone(day.date, key) ? 'checked' : ''} aria-label="${info.title} für ${formatDate(day.date, { dateStyle: 'long' })} als gelesen markieren"><span aria-hidden="true">✓</span></label></div>
+      <div class="card-bottom"><div><span class="reading-label">HEUTIGE LESUNG</span><p class="passage">${bibleServerLinks(day.readings[key].text)}</p></div><label class="check-label"><input type="checkbox" data-key="${key}" ${isDone(day.date, key) ? 'checked' : ''} aria-label="${info.title} für ${formatDate(day.date, { dateStyle: 'long' })} als gelesen markieren"><span aria-hidden="true">✓</span></label></div>
     </article>`).join('');
   const done = Object.keys(labels).filter(key => isDone(day.date, key)).length;
   $('#progress-text').textContent = done === 3 ? 'Wunderbar, alle Lesungen geschafft!' : `${done} von 3 Lesungen für diesen Tag geschafft`;
@@ -102,10 +102,10 @@ $('#print-confirm').addEventListener('click', event => {
     if (!months.has(month)) months.set(month, []);
     months.get(month).push(day);
   }
-  const monthSections = [...months.values()].map(days => `<section class="print-month"><header><h2>${formatDate(days[0].date, { month: 'long', year: 'numeric' })}</h2><span>IN GUTER ZEIT · JAHR ${days[0].year} / 3</span></header><table><thead><tr><th>Tag</th><th>Neues Testament</th><th>Poesie & Weisheit</th><th>Altes Testament</th></tr></thead><tbody>${days.map(day => `<tr><td>${formatDate(day.date, { day: '2-digit', month: '2-digit' })}</td>${Object.keys(labels).map(key => `<td><span class="print-check">${isDone(day.date, key) ? '☑' : '□'}</span> ${compactReference(day.readings[key].text)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`);
+  const monthSections = [...months.values()].map(days => `<section class="print-month"><header><h2>${formatDate(days[0].date, { month: 'long', year: 'numeric' })}</h2><span>IN GUTER ZEIT · JAHR ${days[0].year} / 3</span></header><table><thead><tr><th>Tag</th><th>Neues Testament</th><th>Poesie & Weisheit</th><th>Altes Testament</th></tr></thead><tbody>${days.map(day => `<tr><td>${formatDate(day.date, { day: '2-digit', month: '2-digit' })}</td>${Object.keys(labels).map(key => `<td><span class="print-check">${isDone(day.date, key) ? '☑' : '□'}</span> ${bibleServerLinks(day.readings[key].text, { compact: true })}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`);
   const sheets = [];
   for (let i = 0; i < monthSections.length; i += 2) {
-    sheets.push(`<div class="print-sheet">${monthSections.slice(i, i + 2).join('')}<p>Verszählung: Schlachter 1951 · Reihenfolge der Bücher näherungsweise chronologisch</p></div>`);
+    sheets.push(`<div class="print-sheet">${monthSections.slice(i, i + 2).join('')}<p>Verszählung: Schlachter 1951 · BibleServer (Schlachter 2000): Kapitel und Verse können abweichen</p></div>`);
   }
   $('#print-content').innerHTML = sheets.join('');
   $('#print-dialog').close();

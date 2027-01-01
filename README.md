@@ -26,6 +26,7 @@ Im öffentlichen GitHub-Repository unter **Settings → Pages → Build and depl
 - Die Folge ganzer Bücher orientiert sich grob an geschichtlichen Zusammenhängen. Gleichzeitige Ereignisse und unsichere Datierungen verhindern eine durchgehend exakte Chronologie; Bücher werden nicht zeitlich ineinander verschachtelt.
 - Alle Verse eines Lesestrangs werden möglichst gleichmäßig auf die Tage verteilt. Abschnitte können ein Kapitel oder Buch überschreiten und beginnen deshalb nicht immer an einer Kapitelgrenze.
 - Die Kapitel- und Verszahlen basieren auf Schlachter 1951, aus dem Datensatz [thiagobodruk/bible](https://github.com/thiagobodruk/bible/blob/master/json/de_sch1951.json). Andere Bibelübersetzungen können insbesondere in Psalmen und Propheten andere Vers- oder Kapitelzählungen verwenden. Es werden keine Bibeltexte mitgeliefert.
+- Die Bibelstellen sind einzeln mit BibleServer und dessen Schlachter 2000 verlinkt. Dafür ist eine Internetverbindung erforderlich. Die Verweise übernehmen die Zahlen des Plans unverändert; die Einteilung kann bei BibleServer abweichen (z. B. Psalmen, Joel und Maleachi). Daher gegebenenfalls das benachbarte Kapitel oder die benachbarten Verse beachten. Der Plan selbst bleibt offline nutzbar.
 - Über „Plan drucken“ lässt sich das ausgewählte Kalenderjahr oder der gesamte Dreijahresplan ausgeben. Jeweils zwei Monate stehen auf einer A4-Seite, mit Ankreuzfeldern und dem auf diesem Gerät gespeicherten Fortschritt. Im Druckdialog A4 im Hochformat und möglichst die Skalierung „100 %“ oder „Standard“ auswählen.
 
 ## Tests
