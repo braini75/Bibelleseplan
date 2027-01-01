@@ -1,4 +1,5 @@
 import { makePlan } from './plan.js';
+import { compactReference } from './print.js';
 
 const $ = selector => document.querySelector(selector);
 const labels = {
@@ -101,7 +102,12 @@ $('#print-confirm').addEventListener('click', event => {
     if (!months.has(month)) months.set(month, []);
     months.get(month).push(day);
   }
-  $('#print-content').innerHTML = [...months.values()].map(days => `<section class="print-month"><header><div><span>IN GUTER ZEIT · BIBELLESEPLAN</span><h2>${formatDate(days[0].date, { month: 'long', year: 'numeric' })}</h2></div><span>JAHR ${days[0].year} / 3</span></header><table><thead><tr><th>Tag</th><th>Neues Testament</th><th>Poesie & Weisheit</th><th>Altes Testament</th></tr></thead><tbody>${days.map(day => `<tr><td>${formatDate(day.date, { day: '2-digit', month: '2-digit' })}</td>${Object.keys(labels).map(key => `<td><span class="print-check">${isDone(day.date, key) ? '☑' : '□'}</span> ${day.readings[key].text}</td>`).join('')}</tr>`).join('')}</tbody></table><p>Verszählung: Schlachter 1951 · Reihenfolge der Bücher näherungsweise chronologisch</p></section>`).join('');
+  const monthSections = [...months.values()].map(days => `<section class="print-month"><header><h2>${formatDate(days[0].date, { month: 'long', year: 'numeric' })}</h2><span>IN GUTER ZEIT · JAHR ${days[0].year} / 3</span></header><table><thead><tr><th>Tag</th><th>Neues Testament</th><th>Poesie & Weisheit</th><th>Altes Testament</th></tr></thead><tbody>${days.map(day => `<tr><td>${formatDate(day.date, { day: '2-digit', month: '2-digit' })}</td>${Object.keys(labels).map(key => `<td><span class="print-check">${isDone(day.date, key) ? '☑' : '□'}</span> ${compactReference(day.readings[key].text)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`);
+  const sheets = [];
+  for (let i = 0; i < monthSections.length; i += 2) {
+    sheets.push(`<div class="print-sheet">${monthSections.slice(i, i + 2).join('')}<p>Verszählung: Schlachter 1951 · Reihenfolge der Bücher näherungsweise chronologisch</p></div>`);
+  }
+  $('#print-content').innerHTML = sheets.join('');
   $('#print-dialog').close();
   window.print();
 });
