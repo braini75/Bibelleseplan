@@ -43,3 +43,34 @@ test('Schaltjahre werden korrekt berücksichtigt', () => {
   assert.ok(makePlan(2023).some(day => day.date === '2024-02-29'));
   assert.ok(!makePlan(2098).some(day => day.date === '2100-02-29'));
 });
+
+for (const [start, boundaries] of [
+  ['2027-07-14', ['2027-07-14', '2028-07-14', '2029-07-14', '2030-07-14']],
+  ['2024-02-29', ['2024-02-29', '2025-02-28', '2026-02-28', '2027-02-28']],
+  ['2023-02-28', ['2023-02-28', '2024-02-28', '2025-02-28', '2026-02-28']],
+  ['2099-12-31', ['2099-12-31', '2100-12-31', '2101-12-31', '2102-12-31']]
+]) {
+  test(`Drei lückenlose Planjahre ab ${start}`, () => {
+    const plan = makePlan(start);
+    assert.equal(plan[0].date, start);
+    assert.equal(new Date(Date.parse(`${plan.at(-1).date}T00:00:00Z`) + 86400000).toISOString().slice(0, 10), boundaries[3]);
+    for (let year = 1; year <= 3; year++) {
+      const days = plan.filter(day => day.year === year);
+      assert.equal(days[0].date, boundaries[year - 1]);
+      assert.equal(days.at(-1).readings.nt.end, streams.nt.total);
+      assert.equal(days[0].readings.nt.start, 0);
+      for (let i = 1; i < days.length; i++) assert.equal(days[i - 1].readings.nt.end, days[i].readings.nt.start);
+    }
+    for (const key of ['poetry', 'ot']) {
+      assert.equal(plan[0].readings[key].start, 0);
+      assert.equal(plan.at(-1).readings[key].end, streams[key].total);
+      for (let i = 1; i < plan.length; i++) assert.equal(plan[i - 1].readings[key].end, plan[i].readings[key].start);
+    }
+    assert.ok(plan.every(day => Object.values(day.readings).length === 3 && Object.values(day.readings).every(reading => reading.end > reading.start)));
+  });
+}
+
+test('Ungültige Startdaten werden abgewiesen', () => {
+  for (const date of ['', '2023-02-29', '2024-13-01', '1899-12-31', '9997-01-01', null]) assert.throws(() => makePlan(date), RangeError);
+  assert.deepEqual(makePlan(2027), makePlan('2027-01-01'));
+});

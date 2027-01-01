@@ -1,5 +1,6 @@
 import { makePlan } from './plan.js';
 import { bibleServerLinks } from './bibleserver.js';
+import { overdueDays } from './catch-up.js';
 
 const $ = selector => document.querySelector(selector);
 const labels = {
@@ -14,24 +15,48 @@ const today = () => {
 };
 const readStorage = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const writeStorage = (key, value) => { try { localStorage.setItem(key, value); } catch { /* App bleibt ohne Speicher benutzbar. */ } };
-let startYear = Number(readStorage('bibelleseplan-start-year')) || new Date().getFullYear();
-if (startYear < 1900 || startYear > 9996) startYear = new Date().getFullYear();
-let plan = makePlan(startYear);
+const previousYear = Number(readStorage('bibelleseplan-start-year'));
+let startDate = readStorage('bibelleseplan-start-date') || (Number.isInteger(previousYear) && previousYear >= 1900 && previousYear <= 9996 ? `${previousYear}-01-01` : today());
+let plan;
+try { plan = makePlan(startDate); } catch { startDate = today(); plan = makePlan(startDate); }
 let selectedDate = plan.some(day => day.date === today()) ? today() : plan[0].date;
 let progress = loadProgress();
 
-function loadProgress() {
-  try { return JSON.parse(readStorage(`bibelleseplan-progress-${startYear}`) || '{}') || {}; } catch { return {}; }
+function progressKey() {
+  return `bibelleseplan-progress-${startDate.endsWith('-01-01') ? startDate.slice(0, 4) : startDate}`;
 }
-function saveProgress() { writeStorage(`bibelleseplan-progress-${startYear}`, JSON.stringify(progress)); }
+function loadProgress() {
+  try { return JSON.parse(readStorage(progressKey()) || '{}') || {}; } catch { return {}; }
+}
+function saveProgress() { writeStorage(progressKey(), JSON.stringify(progress)); }
 function currentDay() { return plan.find(day => day.date === selectedDate) || plan[0]; }
 function isDone(date, key) { return Boolean(progress[date]?.[key]); }
 
+function renderCatchUp() {
+  const overdue = overdueDays(plan, progress, today());
+  const count = overdue.reduce((sum, day) => sum + day.missing.length, 0);
+  $('#catch-up-summary').textContent = count ? `${count} offene ${count === 1 ? 'Lesung' : 'Lesungen'} an ${overdue.length} ${overdue.length === 1 ? 'Tag' : 'Tagen'}.` : 'Keine vergangenen Lesungen offen.';
+  $('#catch-up-next').disabled = !count;
+  $('#catch-up-details').hidden = !count;
+  $('#catch-up-list').innerHTML = overdue.map(day => `<button type="button" class="catch-up-day" data-date="${day.date}"><span>${formatDate(day.date, { dateStyle: 'medium' })}</span><span>${day.missing.map(key => labels[key].title).join(' · ')}</span><span aria-hidden="true">→</span></button>`).join('');
+}
+
+function goToOverdue(date) {
+  if (!plan.some(day => day.date === date)) return;
+  selectedDate = date;
+  render();
+  $('#reading-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#reading-heading').focus({ preventScroll: true });
+}
+
 function render() {
   const day = currentDay();
-  const currentYear = startYear + day.year - 1;
-  $('#start-year').value = startYear;
-  $('#year-tabs').innerHTML = [1, 2, 3].map(year => `<button type="button" class="year-tab ${year === day.year ? 'active' : ''}" data-year="${year}" aria-pressed="${year === day.year}"><span>0${year}</span><strong>Jahr ${year}</strong><small>${startYear + year - 1}</small></button>`).join('');
+  const yearDays = plan.filter(item => item.year === day.year);
+  $('#start-date').value = startDate;
+  $('#year-tabs').innerHTML = [1, 2, 3].map(year => {
+    const days = plan.filter(item => item.year === year);
+    return `<button type="button" class="year-tab ${year === day.year ? 'active' : ''}" data-year="${year}" aria-pressed="${year === day.year}"><span>0${year}</span><strong>Jahr ${year}</strong><small>${formatDate(days[0].date, { day: '2-digit', month: '2-digit', year: 'numeric' })}</small></button>`;
+  }).join('');
   $('#day-label').textContent = `JAHR ${day.year}  ·  TAG ${day.day}`;
   const picker = $('#date-picker');
   picker.min = plan[0].date;
@@ -45,37 +70,39 @@ function render() {
     <article class="reading-card ${key}">
       <div class="card-top"><span class="card-number">${info.number} / ${info.tag}</span><span class="card-symbol" aria-hidden="true">${info.symbol}</span></div>
       <h3>${info.title}</h3><p class="card-description">${info.description}</p>
-      <div class="card-bottom"><div><span class="reading-label">HEUTIGE LESUNG</span><p class="passage">${bibleServerLinks(day.readings[key].text)}</p></div><label class="check-label"><input type="checkbox" data-key="${key}" ${isDone(day.date, key) ? 'checked' : ''} aria-label="${info.title} für ${formatDate(day.date, { dateStyle: 'long' })} als gelesen markieren"><span aria-hidden="true">✓</span></label></div>
+      <div class="card-bottom"><div><span class="reading-label">${day.date === today() ? 'HEUTIGE LESUNG' : 'LESUNG FÜR DIESEN TAG'}</span><p class="passage">${bibleServerLinks(day.readings[key].text)}</p></div><label class="check-label"><input type="checkbox" data-key="${key}" ${isDone(day.date, key) ? 'checked' : ''} aria-label="${info.title} für ${formatDate(day.date, { dateStyle: 'long' })} als gelesen markieren"><span aria-hidden="true">✓</span></label></div>
     </article>`).join('');
   const done = Object.keys(labels).filter(key => isDone(day.date, key)).length;
   $('#progress-text').textContent = done === 3 ? 'Wunderbar, alle Lesungen geschafft!' : `${done} von 3 Lesungen für diesen Tag geschafft`;
   $('#progress-fill').style.width = `${done / 3 * 100}%`;
-  $('#print-range').options[0].textContent = `Aktuelles Planjahr (${currentYear})`;
+  $('#print-range').options[0].textContent = `Planjahr ${day.year} (${formatDate(yearDays[0].date, { dateStyle: 'short' })} – ${formatDate(yearDays.at(-1).date, { dateStyle: 'short' })})`;
+  renderCatchUp();
 }
 
 $('#year-tabs').addEventListener('click', event => {
   const button = event.target.closest('[data-year]');
   if (!button) return;
-  const year = startYear + Number(button.dataset.year) - 1;
-  selectedDate = today().startsWith(`${year}-`) ? today() : `${year}-01-01`;
+  const days = plan.filter(day => day.year === Number(button.dataset.year));
+  selectedDate = today() >= days[0].date && today() <= days.at(-1).date ? today() : days[0].date;
   render();
 });
-$('#start-year').addEventListener('change', event => {
-  const value = Number(event.target.value);
-  if (!Number.isInteger(value) || value < 1900 || value > 9996) {
-    event.target.setCustomValidity('Bitte ein Jahr zwischen 1900 und 9996 eingeben.');
+$('#start-date').addEventListener('change', event => {
+  const value = event.target.value;
+  let newPlan;
+  try { newPlan = makePlan(value); } catch {
+    event.target.setCustomValidity('Bitte ein gültiges Datum zwischen 1900 und 9996 eingeben.');
     event.target.reportValidity();
     return;
   }
   event.target.setCustomValidity('');
-  startYear = value;
-  writeStorage('bibelleseplan-start-year', String(startYear));
-  plan = makePlan(startYear);
+  startDate = value;
+  writeStorage('bibelleseplan-start-date', startDate);
+  plan = newPlan;
   progress = loadProgress();
   selectedDate = today() >= plan[0].date && today() <= plan.at(-1).date ? today() : plan[0].date;
   render();
 });
-$('#start-year').addEventListener('input', event => event.target.setCustomValidity(''));
+$('#start-date').addEventListener('input', event => event.target.setCustomValidity(''));
 $('#date-picker').addEventListener('change', event => {
   if (plan.some(day => day.date === event.target.value)) selectedDate = event.target.value;
   render();
@@ -91,6 +118,14 @@ $('#reading-cards').addEventListener('change', event => {
   saveProgress();
   render();
 });
+$('#catch-up-next').addEventListener('click', () => {
+  const first = overdueDays(plan, progress, today())[0];
+  if (first) goToOverdue(first.date);
+});
+$('#catch-up-list').addEventListener('click', event => {
+  const button = event.target.closest('[data-date]');
+  if (button) goToOverdue(button.dataset.date);
+});
 
 $('#print-open').addEventListener('click', () => $('#print-dialog').showModal());
 $('#print-confirm').addEventListener('click', event => {
@@ -102,7 +137,7 @@ $('#print-confirm').addEventListener('click', event => {
     if (!months.has(month)) months.set(month, []);
     months.get(month).push(day);
   }
-  const monthSections = [...months.values()].map(days => `<section class="print-month"><header><h2>${formatDate(days[0].date, { month: 'long', year: 'numeric' })}</h2><span>IN GUTER ZEIT · JAHR ${days[0].year} / 3</span></header><table><thead><tr><th>Tag</th><th>Neues Testament</th><th>Poesie & Weisheit</th><th>Altes Testament</th></tr></thead><tbody>${days.map(day => `<tr><td>${formatDate(day.date, { day: '2-digit', month: '2-digit' })}</td>${Object.keys(labels).map(key => `<td><span class="print-check">${isDone(day.date, key) ? '☑' : '□'}</span> ${bibleServerLinks(day.readings[key].text, { compact: true })}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`);
+  const monthSections = [...months.values()].map(days => `<section class="print-month"><header><h2>${formatDate(days[0].date, { month: 'long', year: 'numeric' })}</h2><span>IN GUTER ZEIT · ${formatDate(days[0].date, { dateStyle: 'short' })} – ${formatDate(days.at(-1).date, { dateStyle: 'short' })}</span></header><table><thead><tr><th>Tag</th><th>Neues Testament</th><th>Poesie & Weisheit</th><th>Altes Testament</th></tr></thead><tbody>${days.map(day => `<tr><td>${formatDate(day.date, { day: '2-digit', month: '2-digit' })}</td>${Object.keys(labels).map(key => `<td><span class="print-check">${isDone(day.date, key) ? '☑' : '□'}</span> ${bibleServerLinks(day.readings[key].text, { compact: true })}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`);
   const sheets = [];
   for (let i = 0; i < monthSections.length; i += 2) {
     sheets.push(`<div class="print-sheet">${monthSections.slice(i, i + 2).join('')}<p>Verszählung: Schlachter 1951 · BibleServer (Schlachter 2000): Kapitel und Verse können abweichen</p></div>`);

@@ -35,21 +35,30 @@ export function readingRange(stream, index, days) {
   return { start, end, text: parts.join('; ') };
 }
 
-export function makePlan(startYear) {
-  if (!Number.isInteger(startYear) || startYear < 1900 || startYear > 9996) throw new RangeError('Ungültiges Startjahr');
-  const first = Date.UTC(startYear, 0, 1);
-  const end = Date.UTC(startYear + 3, 0, 1);
+export function makePlan(startDate) {
+  // Die bisherige Jahreszahl bleibt für bestehende Aufrufer und gespeicherte Pläne gültig.
+  const value = Number.isInteger(startDate) ? `${startDate}-01-01` : startDate;
+  const match = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new RangeError('Ungültiges Startdatum');
+  const [, yearText, monthText, dayText] = match;
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText);
+  const first = Date.UTC(year, month - 1, day);
+  if (year < 1900 || year > 9996 || new Date(first).toISOString().slice(0, 10) !== value) throw new RangeError('Ungültiges Startdatum');
+  // Der 29. Februar wird in Nichtschaltjahren auf den 28. Februar gelegt.
+  const anniversary = offset => Date.UTC(year + offset, month - 1, Math.min(day, new Date(Date.UTC(year + offset, month, 0)).getUTCDate()));
+  const boundaries = [first, anniversary(1), anniversary(2), anniversary(3)];
+  const end = boundaries[3];
   const totalDays = (end - first) / DAY;
   const plan = [];
   for (let i = 0; i < totalDays; i++) {
     const date = new Date(first + i * DAY);
-    const year = date.getUTCFullYear();
-    const yearStart = Date.UTC(year, 0, 1);
-    const yearDays = (Date.UTC(year + 1, 0, 1) - yearStart) / DAY;
+    const year = date.getTime() < boundaries[1] ? 1 : date.getTime() < boundaries[2] ? 2 : 3;
+    const yearStart = boundaries[year - 1];
+    const yearDays = (boundaries[year] - yearStart) / DAY;
     const yearIndex = (date.getTime() - yearStart) / DAY;
     plan.push({
       date: date.toISOString().slice(0, 10),
-      year: year - startYear + 1,
+      year,
       day: i + 1,
       readings: {
         nt: readingRange(streams.nt, yearIndex, yearDays),

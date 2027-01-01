@@ -4,6 +4,20 @@
 .passage a { color: #405d3e; text-decoration: underline; text-decoration-color: #9daf95; text-underline-offset: 3px; }
 .passage a:hover { color: #253e24; text-decoration-color: currentColor; }
 .link-hint { color: #6a7365; font-size: 11px; line-height: 1.5; margin: 12px 0 0; }
+.start-year input { width: 155px; max-width: 100%; }
+.year-tab { flex-wrap: wrap; }
+.year-tab small { flex-basis: 100%; margin-left: 29px; }
+.catch-up { margin-top: 32px; padding: 22px 24px; background: #f0eee5; border-radius: 5px; }
+.catch-up-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.catch-up-heading .eyebrow { margin: 0 0 5px; }
+.catch-up h3 { font: normal 24px Georgia, serif; margin: 0; }
+.catch-up-summary, .catch-up-hint { color: #70796a; font-size: 12px; line-height: 1.6; }
+.catch-up-hint { margin-bottom: 0; }
+.catch-up summary { color: #53674b; font-size: 12px; font-weight: bold; cursor: pointer; }
+.catch-up-list { max-height: 280px; overflow-y: auto; margin-top: 10px; border-top: 1px solid #d5dacd; }
+.catch-up-day { display: grid; grid-template-columns: 90px 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 10px 2px; border: 0; border-bottom: 1px solid #d5dacd; background: transparent; color: #4e5e47; font-size: 12px; }
+.catch-up-day:hover { background: #e8ebdd; }
+@media(max-width:580px) { .journey-title { flex-wrap: wrap; } .start-year input { width: 155px; } .year-tab small { margin-left: 0; } .catch-up { padding: 20px 16px; } .catch-up-heading { align-items: flex-start; flex-direction: column; } .catch-up-day { grid-template-columns: 78px 1fr auto; gap: 6px; font-size: 11px; } }
 @media print {
 	@page { size: A4 portrait; margin: 9mm; }
 	.app-shell, dialog { display: none !important; }
@@ -15,7 +29,7 @@
 	.print-month header span { font-size: 8px; letter-spacing: .4px; }
 	.print-month h2 { font: normal 16px Georgia, serif; margin: 0; text-transform: capitalize; }
 	.print-month table { flex: 1; border-collapse: collapse; table-layout: fixed; width: 100%; margin-top: 2px; }
-	.print-month th, .print-month td { text-align: left; vertical-align: middle; border-bottom: 1px solid #ddd; padding: 1px 3px; line-height: 1.1; overflow-wrap: anywhere; }
+	.print-month th, .print-month td { text-align: left; vertical-align: middle; border-bottom: 1px solid #ddd; padding: 0 3px; line-height: 1; overflow-wrap: anywhere; }
 	.print-month th { font-size: 9px; border-bottom-color: #777; }
 	.print-month th:first-child { width: 8%; }
 	.print-month th:not(:first-child) { width: 30.66%; }
