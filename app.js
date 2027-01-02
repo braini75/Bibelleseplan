@@ -1,6 +1,7 @@
 import { makePlan } from './plan.js';
 import { bibleServerLinks } from './bibleserver.js';
 import { overdueDays } from './catch-up.js';
+import { START_DATE_KEY, progressKey, resolveStartDate } from './storage.js';
 
 const $ = selector => document.querySelector(selector);
 const labels = {
@@ -15,20 +16,28 @@ const today = () => {
 };
 const readStorage = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const writeStorage = (key, value) => { try { localStorage.setItem(key, value); } catch { /* App bleibt ohne Speicher benutzbar. */ } };
-const previousYear = Number(readStorage('bibelleseplan-start-year'));
-let startDate = readStorage('bibelleseplan-start-date') || (Number.isInteger(previousYear) && previousYear >= 1900 && previousYear <= 9996 ? `${previousYear}-01-01` : today());
+const storageKeys = () => {
+  try { return Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter(Boolean); }
+  catch { return []; }
+};
+let startDate = resolveStartDate({
+  getItem: readStorage,
+  setItem: writeStorage,
+  getKeys: storageKeys
+}, today());
 let plan;
-try { plan = makePlan(startDate); } catch { startDate = today(); plan = makePlan(startDate); }
+try { plan = makePlan(startDate); } catch {
+  startDate = today();
+  writeStorage(START_DATE_KEY, startDate);
+  plan = makePlan(startDate);
+}
 let selectedDate = plan.some(day => day.date === today()) ? today() : plan[0].date;
 let progress = loadProgress();
 
-function progressKey() {
-  return `bibelleseplan-progress-${startDate.endsWith('-01-01') ? startDate.slice(0, 4) : startDate}`;
-}
 function loadProgress() {
-  try { return JSON.parse(readStorage(progressKey()) || '{}') || {}; } catch { return {}; }
+  try { return JSON.parse(readStorage(progressKey(startDate)) || '{}') || {}; } catch { return {}; }
 }
-function saveProgress() { writeStorage(progressKey(), JSON.stringify(progress)); }
+function saveProgress() { writeStorage(progressKey(startDate), JSON.stringify(progress)); }
 function currentDay() { return plan.find(day => day.date === selectedDate) || plan[0]; }
 function isDone(date, key) { return Boolean(progress[date]?.[key]); }
 
@@ -96,7 +105,7 @@ $('#start-date').addEventListener('change', event => {
   }
   event.target.setCustomValidity('');
   startDate = value;
-  writeStorage('bibelleseplan-start-date', startDate);
+  writeStorage(START_DATE_KEY, startDate);
   plan = newPlan;
   progress = loadProgress();
   selectedDate = today() >= plan[0].date && today() <= plan.at(-1).date ? today() : plan[0].date;

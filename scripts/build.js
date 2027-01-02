@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { Resvg } from '@resvg/resvg-js';
 
-const files = ['index.html', 'style.css', 'app.js', 'plan.js', 'print.js', 'bibleserver.js', 'catch-up.js', 'bible-data.js', 'manifest.webmanifest', 'icon.svg'];
+const files = ['index.html', 'style.css', 'app.js', 'storage.js', 'plan.js', 'print.js', 'bibleserver.js', 'catch-up.js', 'bible-data.js', 'section-data.js', 'manifest.webmanifest', 'icon.svg'];
 const output = new URL('../dist/', import.meta.url);
 const root = new URL('../', import.meta.url);
 await rm(output, { recursive: true, force: true });
